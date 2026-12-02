@@ -70,14 +70,15 @@ SKIP_HOSTS = ("youtube.com", "youtu.be", "amazon.com", "map.concept3d.com", "zoo
 SYLLABUS_LINK = re.compile(r"syllab|course\s*info|courseinfo|polic|logistic|administrivia|"
                            r"about\s+(this|the)\s+course|course\s+overview", re.I)
 NOT_SYLLABUS = re.compile(r"privacy|cookie|terms\s*(of|&)\s*(use|service)|accessibility|"
-                          r"nondiscrimination|title\s*ix", re.I)
+                          r"nondiscrimination|title\s*ix|student.conduct", re.I)
 # middle of each quarter, for picking the Wayback snapshot of a term
 TERM_MID = {"FA": "1101", "WI": "0215", "SP": "0501", "SU": "0801", "S1": "0715", "S2": "0815"}
 SNAPSHOT_WINDOW_DAYS = 75
 
 SEASONS = {"fall": "FA", "autumn": "FA", "winter": "WI", "spring": "SP", "summer": "SU"}
 TERM_LONG = re.compile(r"\b(fall|autumn|winter|spring|summer)\s*(?:quarter|term)?\s*,?\s*(20\d{2}|'\d{2})\b", re.I)
-TERM_SHORT = re.compile(r"(?<![A-Za-z])(fa|wi|sp|su|s1|s2)[-_ ]?'?(20\d{2}|\d{2})(?!\d)", re.I)
+TERM_SHORT = re.compile(r"(?<![A-Za-z])(fa|wi|sp|su|ss1|ss2|s1|s2)[-_ ]?'?(20\d{2}|\d{2})(?!\d)", re.I)
+YEAR_IN_PATH = re.compile(r"(?<!\d)20[0-3]\d(?!\d)")
 
 FIELDS = ["instructor", "course", "all_courses", "term", "term_verified", "url", "final_url",
           "found_on", "kind", "source", "snapshot_date", "status", "content_type", "local_path",
@@ -117,7 +118,7 @@ def find_term(text: str) -> str | None:
     m = TERM_SHORT.search(text)
     if m:
         season, yr = m.groups()
-        return season.upper() + yr[-2:]
+        return season.upper().replace("SS", "S") + yr[-2:]
     return None
 
 
@@ -303,6 +304,10 @@ def doc_text(content: bytes, ext: str) -> str:
     return content.decode("utf-8", "replace")
 
 
+def content_of(r: requests.Response) -> bytes:
+    return r.content
+
+
 def slug(s: str) -> str:
     return re.sub(r"[^A-Za-z0-9]+", "_", s).strip("_") or "unknown"
 
@@ -347,7 +352,12 @@ def fetch_doc(f: Fetcher, url: str, base_row: dict, at_term: bool = False) -> tu
         row["status"] = f"parse_error: {type(e).__name__}"
         return row, None, ""
     row.update(classify(text), status="ok", chars=len(text))
-    row["term_verified"] = bool(
+    head = text[:300]
+    if ext == ".html":
+        t = BeautifulSoup(content_of(r), "html.parser").title
+        head = (t.get_text(" ", strip=True) if t else "") + " " + head
+    head_term = find_term(head)
+    row["term_verified"] = head_term in (None, row["term"]) and bool(
         find_term(re.sub(r"[_/.-]", " ", urlparse(url).path)) == row["term"]
         or (row["snapshot_date"] and days_apart(row["snapshot_date"], ts) <= SNAPSHOT_WINDOW_DAYS)
         or term_named(text, row["term"]))
@@ -418,7 +428,7 @@ def crawl_site(f: Fetcher, instructor: str, url: str, rx: re.Pattern, years: ran
             term = find_term(text) or find_term(ctx) or path_term
             if term and 2000 + int(term[2:]) in years:
                 targets.setdefault((href, term), {**meta, "term": term, "at_term": False})
-            elif path_term is None:
+            elif path_term is None and not YEAR_IN_PATH.search(path):
                 # persistent course URL: one archived copy per term they taught it
                 for t in known[mine[0]]:
                     targets.setdefault((href, t), {**meta, "term": t, "at_term": True})
@@ -457,7 +467,9 @@ def crawl_site(f: Fetcher, instructor: str, url: str, rx: re.Pattern, years: ran
         for a in sub.find_all("a", href=True):
             link = urldefrag(unwayback(urljoin(page_url, a["href"])))[0]
             label = f"{a.get_text(' ', strip=True)} {urlparse(link).path}"
-            if (not link.startswith("http") or link == href
+            same_site = (urlparse(link).netloc in {urlparse(u).netloc for u in host_aliases(href)}
+                         or urlparse(link).netloc == urlparse(unwayback(page_url)).netloc)
+            if (not link.startswith("http") or link == href or not same_site
                     or not SYLLABUS_LINK.search(label) or NOT_SYLLABUS.search(label)):
                 continue
             fetch(link, {**meta, "found_on": href, "kind": "syllabus_link"},
