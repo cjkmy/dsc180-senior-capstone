@@ -5,3 +5,7 @@ data/prompts/
 __pycache__/
 .env
 .venv/
+data/outreach/
+outreach/cc.txt
+scrape/*.csv
+data/scraped/

@@ -24,6 +24,7 @@ Optional: install Tesseract if you have scanned PDFs (`extract.py` flags them as
 
 | Step | Command | Output |
 |---|---|---|
+| 0. Scrape instructor sites (optional) | `python scrape_sites.py --ingest` (sites listed in `../scrape/sites.csv`) | `data/scraped/`, then same as step 1 |
 | 1. Register files | `python ingest.py FILES --course "DSC 10" --term FA22 --source course_site --url URL` | `data/raw/`, `data/manifest.csv` |
 | 2. Extract text | `python extract.py` | `data/text/*.txt`, `data/extraction_log.csv` |
 | 3. Split + flag sections | `python segment.py` | `data/sections.jsonl`, `data/doc_flags.csv` |

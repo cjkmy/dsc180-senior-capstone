@@ -1,0 +1,17 @@
+Subject: Syllabus request for UCSD Data Science capstone research
+
+Dear Professor {last_name},
+
+I hope you're doing well! My name is Wanhan Sun, and I'm a Data Science undergraduate at UC San Diego working on a senior capstone project examining how generative AI policies in higher education have evolved.
+
+As part of our research, we're collecting syllabi for {course_codes} from 2022-2025 to examine changes in AI-related policies.
+
+We would greatly appreciate it if you could complete our brief Google Form and provide any available syllabi from this period, including those without explicit AI policies.
+
+Google Form: https://docs.google.com/forms/d/e/1FAIpQLSe_EwcwATkqpn0DvkRmi-SQZTSxFHXQeyY9fErFHYynwdjRWA/viewform?usp=dialog
+
+Thank you for your time and consideration!
+
+Wanhan Sun
+UC San Diego | Data Science
+Research Repository: https://github.com/cjkmy/dsc180-senior-capstone
