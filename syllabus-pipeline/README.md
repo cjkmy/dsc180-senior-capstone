@@ -51,6 +51,19 @@ Exact duplicate files are skipped by content hash.
 - `tests/fixtures/` has three sample syllabi (HTML, PDF, DOCX) for trying the pipeline end to end.
 - Model defaults to `claude-sonnet-5-5`; override with `CLASSIFY_MODEL`.
 
+## Scraped syllabi: panel rules
+
+- `scrape_sites.py --ingest` only registers documents whose term is confirmed
+  (term in the URL, named in the page heading/text, or a Wayback snapshot within
+  75 days of mid-term). Unconfirmed copies stay in `data/scraped/candidates.csv`.
+- One offering can yield several documents (course page + separate syllabus page,
+  live + archived copy). Collapse to one row per instructor × course × term
+  before analysis.
+- Summer sessions (`S1`, `S2`) are kept as documents but excluded from anything
+  joined to the grades data, which only covers FA/WI/SP.
+- `mathweb.ucsd.edu` is only reachable on the UCSD network/VPN; off-campus runs
+  fall back to Wayback copies and find much less.
+
 ## Next to build
 
 - `scrape_wayback.py`: list archived versions of course URLs via the Wayback CDX API.

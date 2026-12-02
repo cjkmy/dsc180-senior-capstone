@@ -418,7 +418,16 @@ def crawl_site(f: Fetcher, instructor: str, url: str, rx: re.Pattern, years: ran
             text = a.get_text(" ", strip=True)
             ctx = link_context(a)
             path = urlparse(href).path
-            courses = find_courses(f"{text} | {ctx} | {path}", rx)
+            # most specific source first: the link's own text, then its URL, then the
+            # surrounding list entry (which may name other courses too)
+            courses = (find_courses(text, rx) or find_courses(path.replace("_", " "), rx)
+                       or find_courses(ctx, rx))
+            if not courses:
+                continue
+            # a bare course number in the URL (".../153_winter_2022/") that isn't this course
+            nums = {n.lower() for n in re.findall(r"(?<![a-z0-9])(\d{1,3}[a-z]{0,2})(?=[_/-])", path.lower())}
+            if nums and not any(c.split()[1].lower() in nums for c in courses):
+                continue
             mine = [c for c in courses if c in known]
             if not mine:
                 continue
